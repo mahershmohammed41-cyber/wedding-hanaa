@@ -423,14 +423,8 @@
     <!-- خلفية الذرات الذهبية المتلألئة -->
     <canvas id="gold-dust-canvas" aria-hidden="true"></canvas>
 
-    <!-- مشغل أغنية حسين الجسمي - إدخلي عمري (يدعم song أو song.mp3 مباشرة) -->
-    <audio id="wedding-audio" loop preload="auto" playsinline>
-        <source src="./song" type="audio/mpeg">
-        <source src="./song.mp3" type="audio/mpeg">
-        <source src="./Song.mp3" type="audio/mpeg">
-        <source src="./song.MP3" type="audio/mpeg">
-        <source src="./song.m4a" type="audio/mp4">
-    </audio>
+    <!-- مشغل أغنية حسين الجسمي - إدخلي عمري (متوافق 100% مع الآيفون والأندرويد) -->
+    <audio id="wedding-audio" src="song.mp3" loop preload="auto" playsinline webkit-playsinline></audio>
 
     <!-- زر التحكم بالأغنية العائم أعلى اليسار -->
     <button id="audio-pill" type="button" onclick="toggleAudio()" aria-label="تشغيل أو إيقاف الأغنية"
@@ -1027,19 +1021,28 @@
                 createParticles();
             });
 
-            window.addEventListener('load', () => {
-                resizeCanvas();
-                createParticles();
-                animateDust();
-            });
+            resizeCanvas();
+            createParticles();
+            animateDust();
         })();
 
-        /* ---------------- 2. مشغل أغنية حسين الجسمي - إدخلي عمري (MP3 مباشر) ---------------- */
+        /* ---------------- 2. مشغل أغنية حسين الجسمي - إدخلي عمري (MP3 مباشر متوافق مع iOS) ---------------- */
         const weddingAudio = document.getElementById('wedding-audio');
+        const fallbackAudioSources = ['song.mp3', 'Song.mp3', 'song.m4a', 'song.MP3', 'song'];
+        let currentSourceIndex = 0;
         let isPlaying = false;
 
         if (weddingAudio) {
-            weddingAudio.volume = 0.9;
+            weddingAudio.volume = 1.0;
+
+            // في حال لم يُعثر على song.mp3 يجرب الصيغ البديلة تلقائياً
+            weddingAudio.addEventListener('error', () => {
+                if (currentSourceIndex < fallbackAudioSources.length - 1) {
+                    currentSourceIndex++;
+                    weddingAudio.src = fallbackAudioSources[currentSourceIndex];
+                    weddingAudio.load();
+                }
+            });
 
             weddingAudio.addEventListener('play', () => {
                 isPlaying = true;
@@ -1079,6 +1082,8 @@
         function playSong() {
             if (!weddingAudio) return;
             try {
+                // على الآيفون يجب استدعاء play() بشكل مباشر وفوري داخل حدث اللمس
+                weddingAudio.muted = false;
                 const playPromise = weddingAudio.play();
                 if (playPromise !== undefined) {
                     playPromise
@@ -1087,10 +1092,10 @@
                             updateAudioUI(true);
                         })
                         .catch((err) => {
-                            console.warn('تعذر تشغيل ملف الصوت:', err);
+                            console.warn('تعذر تشغيل ملف الصوت على الجهاز:', err);
                             isPlaying = false;
                             updateAudioUI(false);
-                            showToast('تأكد من رفع ملف الأغنية باسم song أو song.mp3 بجانب ملف الدعوة 🎵');
+                            showToast('اضغط على زر تشغيل الأغنية بالأعلى 🎵');
                         });
                 }
             } catch (err) {
