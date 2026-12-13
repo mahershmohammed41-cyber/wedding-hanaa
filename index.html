@@ -423,10 +423,13 @@
     <!-- خلفية الذرات الذهبية المتلألئة -->
     <canvas id="gold-dust-canvas" aria-hidden="true"></canvas>
 
-    <!-- مشغل أغنية حسين الجسمي - إدخلي عمري (ملف MP3 مباشر) -->
-    <!-- ضع ملف الأغنية بجانب ملف الدعوة على GitHub وسمّهِ: song.mp3 -->
+    <!-- مشغل أغنية حسين الجسمي - إدخلي عمري (يدعم song أو song.mp3 مباشرة) -->
     <audio id="wedding-audio" loop preload="auto" playsinline>
-        <source src="song.mp3" type="audio/mpeg">
+        <source src="./song" type="audio/mpeg">
+        <source src="./song.mp3" type="audio/mpeg">
+        <source src="./Song.mp3" type="audio/mpeg">
+        <source src="./song.MP3" type="audio/mpeg">
+        <source src="./song.m4a" type="audio/mp4">
     </audio>
 
     <!-- زر التحكم بالأغنية العائم أعلى اليسار -->
@@ -1087,7 +1090,7 @@
                             console.warn('تعذر تشغيل ملف الصوت:', err);
                             isPlaying = false;
                             updateAudioUI(false);
-                            showToast('تأكد من وجود ملف الأغنية song.mp3 بجانب ملف الدعوة 🎵');
+                            showToast('تأكد من رفع ملف الأغنية باسم song أو song.mp3 بجانب ملف الدعوة 🎵');
                         });
                 }
             } catch (err) {
