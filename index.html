@@ -388,18 +388,6 @@
             transform: translateY(0) scale(1);
         }
 
-        /* مشغل اليوتيوب المخفي */
-        #yt-player-wrapper {
-            position: fixed;
-            width: 1px;
-            height: 1px;
-            opacity: 0.001;
-            pointer-events: none;
-            bottom: 0;
-            right: 0;
-            overflow: hidden;
-        }
-
         /* شريط التمرير المخصص لقائمة التهاني */
         .custom-scroll::-webkit-scrollbar {
             width: 5px;
@@ -435,10 +423,11 @@
     <!-- خلفية الذرات الذهبية المتلألئة -->
     <canvas id="gold-dust-canvas" aria-hidden="true"></canvas>
 
-    <!-- مشغل أغنية حسين الجسمي - إدخلي عمري -->
-    <div id="yt-player-wrapper" aria-hidden="true">
-        <div id="yt-player"></div>
-    </div>
+    <!-- مشغل أغنية حسين الجسمي - إدخلي عمري (ملف MP3 مباشر) -->
+    <!-- ضع ملف الأغنية بجانب ملف الدعوة على GitHub وسمّهِ: song.mp3 -->
+    <audio id="wedding-audio" loop preload="auto" playsinline>
+        <source src="song.mp3" type="audio/mpeg">
+    </audio>
 
     <!-- زر التحكم بالأغنية العائم أعلى اليسار -->
     <button id="audio-pill" type="button" onclick="toggleAudio()" aria-label="تشغيل أو إيقاف الأغنية"
@@ -1042,57 +1031,28 @@
             });
         })();
 
-        /* ---------------- 2. مشغل أغنية حسين الجسمي - إدخلي عمري ---------------- */
-        let ytPlayer = null;
-        let isPlayerReady = false;
+        /* ---------------- 2. مشغل أغنية حسين الجسمي - إدخلي عمري (MP3 مباشر) ---------------- */
+        const weddingAudio = document.getElementById('wedding-audio');
         let isPlaying = false;
-        let pendingPlay = false;
 
-        (function loadYouTubeAPI() {
-            const tag = document.createElement('script');
-            tag.src = "https://www.youtube.com/iframe_api";
-            const firstScriptTag = document.getElementsByTagName('script')[0];
-            firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
-        })();
+        if (weddingAudio) {
+            weddingAudio.volume = 0.9;
 
-        window.onYouTubeIframeAPIReady = function() {
-            ytPlayer = new YT.Player('yt-player', {
-                height: '1',
-                width: '1',
-                videoId: 'Hp8WTVqR_0U', // حسين الجسمي - إدخلي عمري
-                playerVars: {
-                    autoplay: 0,
-                    controls: 0,
-                    disablekb: 1,
-                    fs: 0,
-                    loop: 1,
-                    playlist: 'Hp8WTVqR_0U',
-                    playsinline: 1,
-                    rel: 0
-                },
-                events: {
-                    onReady: function() {
-                        isPlayerReady = true;
-                        if (pendingPlay) {
-                            playSong();
-                        }
-                    },
-                    onStateChange: function(event) {
-                        if (event.data === YT.PlayerState.PLAYING) {
-                            isPlaying = true;
-                            updateAudioUI(true);
-                        } else if (event.data === YT.PlayerState.PAUSED) {
-                            isPlaying = false;
-                            updateAudioUI(false);
-                        } else if (event.data === YT.PlayerState.ENDED) {
-                            if (ytPlayer && typeof ytPlayer.playVideo === 'function') {
-                                ytPlayer.playVideo();
-                            }
-                        }
-                    }
-                }
+            weddingAudio.addEventListener('play', () => {
+                isPlaying = true;
+                updateAudioUI(true);
             });
-        };
+
+            weddingAudio.addEventListener('pause', () => {
+                isPlaying = false;
+                updateAudioUI(false);
+            });
+
+            weddingAudio.addEventListener('ended', () => {
+                weddingAudio.currentTime = 0;
+                weddingAudio.play().catch(() => {});
+            });
+        }
 
         function updateAudioUI(playing) {
             const label = document.getElementById('audio-label');
@@ -1114,30 +1074,35 @@
         }
 
         function playSong() {
-            pendingPlay = true;
-            if (isPlayerReady && ytPlayer && typeof ytPlayer.playVideo === 'function') {
-                try {
-                    ytPlayer.unMute();
-                    ytPlayer.setVolume(100);
-                    ytPlayer.playVideo();
-                    isPlaying = true;
-                    updateAudioUI(true);
-                } catch (err) {
-                    console.error('Error playing audio:', err);
+            if (!weddingAudio) return;
+            try {
+                const playPromise = weddingAudio.play();
+                if (playPromise !== undefined) {
+                    playPromise
+                        .then(() => {
+                            isPlaying = true;
+                            updateAudioUI(true);
+                        })
+                        .catch((err) => {
+                            console.warn('تعذر تشغيل ملف الصوت:', err);
+                            isPlaying = false;
+                            updateAudioUI(false);
+                            showToast('تأكد من وجود ملف الأغنية song.mp3 بجانب ملف الدعوة 🎵');
+                        });
                 }
+            } catch (err) {
+                console.error('Error playing audio:', err);
             }
         }
 
         function pauseSong() {
-            pendingPlay = false;
-            if (isPlayerReady && ytPlayer && typeof ytPlayer.pauseVideo === 'function') {
-                try {
-                    ytPlayer.pauseVideo();
-                    isPlaying = false;
-                    updateAudioUI(false);
-                } catch (err) {
-                    console.error('Error pausing audio:', err);
-                }
+            if (!weddingAudio) return;
+            try {
+                weddingAudio.pause();
+                isPlaying = false;
+                updateAudioUI(false);
+            } catch (err) {
+                console.error('Error pausing audio:', err);
             }
         }
 
